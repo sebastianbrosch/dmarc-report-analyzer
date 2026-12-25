@@ -15,7 +15,7 @@ public class SPFAuthResultType
     /// The scope of the checked domain.
     /// </summary>
     [XmlElement("scope")]
-    public SPFDomainScope Scope { get; set; }
+    public SPFDomainScope? Scope { get; set; }
 
     /// <summary>
     /// The SPF verification result.

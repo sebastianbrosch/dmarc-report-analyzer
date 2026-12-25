@@ -29,7 +29,7 @@ public class Storage(IDbConnection connection) : DMARC.Storage(connection)
             Database.CreateAuthResultSPF(new DMARCReportAnalyzer.Database.DTO.AuthResultSPF(
                 recordId,
                 spfAuthResult.Domain ?? string.Empty,
-                GetEnumStringValue(spfAuthResult.Scope),
+                TryGetEnumStringValue(spfAuthResult.Scope),
                 GetEnumStringValue(spfAuthResult.Result),
                 null
             ));
@@ -75,7 +75,7 @@ public class Storage(IDbConnection connection) : DMARC.Storage(connection)
             messageId = message.MessageId;
         }
 
-        string version = feedback.Version is null ? string.Empty : feedback.Version.ToString()!.Replace(",", ".");
+        string? version = feedback.Version?.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
         Database.CreateFeedback(new DMARCReportAnalyzer.Database.DTO.Feedback(
             feedbackId,
@@ -192,8 +192,8 @@ public class Storage(IDbConnection connection) : DMARC.Storage(connection)
         Database.CreatePolicyPublished(new DMARCReportAnalyzer.Database.DTO.PolicyPublished(
             feedbackId,
             policyPublished.Domain ?? string.Empty,
-            GetEnumStringValue(policyPublished.AlignmentDKIM),
-            GetEnumStringValue(policyPublished.AlignmentSPF),
+            TryGetEnumStringValue(policyPublished.AlignmentDKIM),
+            TryGetEnumStringValue(policyPublished.AlignmentSPF),
             GetEnumStringValue(policyPublished.Policy),
             GetEnumStringValue(policyPublished.SubPolicy),
             null,
@@ -221,7 +221,7 @@ public class Storage(IDbConnection connection) : DMARC.Storage(connection)
 
         foreach (Schema.RecordType record in records)
         {
-            if (record.Row is null || record.Identifiers is null)
+            if (record.Row is null || record.Identifiers is null || string.IsNullOrWhiteSpace(record.Identifiers.HeaderFrom))
             {
                 return false;
             }
@@ -235,7 +235,7 @@ public class Storage(IDbConnection connection) : DMARC.Storage(connection)
                 record.Row.Count ?? 0,
                 record.Identifiers.EnvelopeTo,
                 record.Identifiers.EnvelopeFrom,
-                record.Identifiers.HeaderFrom ?? string.Empty
+                record.Identifiers.HeaderFrom
             ));
 
             if (!SavePolicyEvaluated(recordId, record.Row.PolicyEvaluated))

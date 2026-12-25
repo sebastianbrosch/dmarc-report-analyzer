@@ -24,31 +24,31 @@ public class PolicyPublishedType
     /// The policy published for messages from subdomains.
     /// </summary>
     [XmlElement("sp")]
-    public DispositionType SubPolicy { get; set; }
+    public DispositionType? SubPolicy { get; set; }
 
     /// <summary>
     /// The policy published for messages from non-existent subdomains.
     /// </summary>
     [XmlElement("np")]
-    public DispositionType NonExistentSubPolicy { get; set; }
+    public DispositionType? NonExistentSubPolicy { get; set; }
 
     /// <summary>
     /// The DKIM alignment mode.
     /// </summary>
     [XmlElement("adkim")]
-    public AlignmentType AlignmentDKIM { get; set; }
+    public AlignmentType? AlignmentDKIM { get; set; }
 
     /// <summary>
     /// The SPF alignment mode.
     /// </summary>
     [XmlElement("aspf")]
-    public AlignmentType AlignmentSPF { get; set; }
+    public AlignmentType? AlignmentSPF { get; set; }
 
     /// <summary>
     /// Method used to find / obtain DMARC policy.
     /// </summary>
     [XmlElement("discovery_method")]
-    public DiscoveryType DiscoveryMethod { get; set; }
+    public DiscoveryType? DiscoveryMethod { get; set; }
 
     /// <summary>
     /// Failure reporting options in effect.
@@ -60,5 +60,5 @@ public class PolicyPublishedType
     /// Whether testing mode was declared in the DMARC record.
     /// </summary>
     [XmlElement("testing")]
-    public TestingType Testing { get; set; }
+    public TestingType? Testing { get; set; }
 }

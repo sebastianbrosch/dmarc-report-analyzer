@@ -18,13 +18,13 @@ public class PolicyPublishedType
     /// The DKIM alignment mode.
     /// </summary>
     [XmlElement("adkim")]
-    public AlignmentType AlignmentDKIM { get; set; }
+    public AlignmentType? AlignmentDKIM { get; set; }
 
     /// <summary>
     /// The SPF alignment mode.
     /// </summary>
     [XmlElement("aspf")]
-    public AlignmentType AlignmentSPF { get; set; }
+    public AlignmentType? AlignmentSPF { get; set; }
 
     /// <summary>
     /// The policy to apply to messages from the domain.

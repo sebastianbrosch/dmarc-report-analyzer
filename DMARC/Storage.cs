@@ -59,28 +59,25 @@ public abstract class Storage : IStorage
     /// </summary>
     /// <param name="value">The enumeration value to get the XML string value from.</param>
     /// <returns>The XML string value of the enumeration value.</returns>
-    protected string GetEnumStringValue(Enum value)
+    protected string? TryGetEnumStringValue(Enum? value)
     {
         if (value is null)
         {
-            return string.Empty;
+            return null;
         }
 
         FieldInfo? fieldInfo = value.GetType().GetField(value.ToString());
 
-        if (fieldInfo is null)
-        {
-            return value.ToString();
-        }
+        return fieldInfo?.GetCustomAttribute<XmlEnumAttribute>()?.Name ?? value.ToString();
+    }
 
-        List<XmlEnumAttribute> enumAttributes = [.. fieldInfo.GetCustomAttributes<XmlEnumAttribute>(true)];
-
-        if (enumAttributes.Count < 1)
-        {
-            return value.ToString();
-        } else
-        {
-            return enumAttributes.First<XmlEnumAttribute>().Name ?? string.Empty;
-        }
+    /// <summary>
+    /// Gets the XML string value of an enumeration.
+    /// </summary>
+    /// <param name="value">The enumeration value to get the XML string value from.</param>
+    /// <returns>The XML string value of the enumeration value.</returns>
+    protected string GetEnumStringValue(Enum value)
+    {
+        return TryGetEnumStringValue(value) ?? string.Empty;
     }
 }
