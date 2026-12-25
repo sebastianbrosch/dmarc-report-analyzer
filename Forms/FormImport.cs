@@ -304,7 +304,7 @@ public partial class FormImport : Form
 
         if (chkDeleteMessage.CheckState == CheckState.Unchecked && !string.IsNullOrWhiteSpace(pathArchiveFolder))
         {
-            if (!client.Capabilities.HasFlag(ImapCapabilities.Move))
+            if (!client.Capabilities.Contains(ImapCapability.Move))
             {
                 DialogResult dlgResult = MessageBox.Show("Messages cannot be moved on this server.\n\nContinue?", this.Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
 
