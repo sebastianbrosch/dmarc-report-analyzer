@@ -27,5 +27,5 @@ public class DKIMAuthResultType
     /// Any extra information (e.g. from Authentication-Results).
     /// </summary>
     [XmlElement("human_result")]
-    public string? HumanResult { get; set; }
+    public LangAttrString? HumanResult { get; set; }
 }

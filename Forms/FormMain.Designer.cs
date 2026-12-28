@@ -43,10 +43,9 @@ namespace DMARCReportAnalyzer
             NewDatabaseToolStripMenuItem = new ToolStripMenuItem();
             OpenDatabaseToolStripMenuItem = new ToolStripMenuItem();
             importToolStripMenuItem = new ToolStripMenuItem();
+            eMailPostfachToolStripMenuItem = new ToolStripMenuItem();
+            dateienToolStripMenuItem = new ToolStripMenuItem();
             reportsToolStripMenuItem = new ToolStripMenuItem();
-            xMLToolStripMenuItem = new ToolStripMenuItem();
-            importToolStripMenuItem1 = new ToolStripMenuItem();
-            exportToolStripMenuItem = new ToolStripMenuItem();
             mnuItemLogs = new ToolStripMenuItem();
             StatusStripMain = new StatusStrip();
             tsslblDatabaseName = new ToolStripStatusLabel();
@@ -124,7 +123,7 @@ namespace DMARCReportAnalyzer
             // 
             // MenuStripMain
             // 
-            MenuStripMain.Items.AddRange(new ToolStripItem[] { datenbankToolStripMenuItem, importToolStripMenuItem, reportsToolStripMenuItem, xMLToolStripMenuItem, mnuItemLogs });
+            MenuStripMain.Items.AddRange(new ToolStripItem[] { datenbankToolStripMenuItem, importToolStripMenuItem, reportsToolStripMenuItem, mnuItemLogs });
             MenuStripMain.Location = new Point(0, 0);
             MenuStripMain.Name = "MenuStripMain";
             MenuStripMain.Size = new Size(1307, 24);
@@ -153,10 +152,24 @@ namespace DMARCReportAnalyzer
             // 
             // importToolStripMenuItem
             // 
+            importToolStripMenuItem.DropDownItems.AddRange(new ToolStripItem[] { eMailPostfachToolStripMenuItem, dateienToolStripMenuItem });
             importToolStripMenuItem.Name = "importToolStripMenuItem";
             importToolStripMenuItem.Size = new Size(55, 20);
             importToolStripMenuItem.Text = "Import";
-            importToolStripMenuItem.Click += importToolStripMenuItem_Click;
+            // 
+            // eMailPostfachToolStripMenuItem
+            // 
+            eMailPostfachToolStripMenuItem.Name = "eMailPostfachToolStripMenuItem";
+            eMailPostfachToolStripMenuItem.Size = new Size(159, 22);
+            eMailPostfachToolStripMenuItem.Text = "E-Mail-Postfach";
+            eMailPostfachToolStripMenuItem.Click += eMailPostfachToolStripMenuItem_Click;
+            // 
+            // dateienToolStripMenuItem
+            // 
+            dateienToolStripMenuItem.Name = "dateienToolStripMenuItem";
+            dateienToolStripMenuItem.Size = new Size(159, 22);
+            dateienToolStripMenuItem.Text = "Dateien";
+            dateienToolStripMenuItem.Click += dateienToolStripMenuItem_Click;
             // 
             // reportsToolStripMenuItem
             // 
@@ -164,27 +177,6 @@ namespace DMARCReportAnalyzer
             reportsToolStripMenuItem.Size = new Size(59, 20);
             reportsToolStripMenuItem.Text = "Reports";
             reportsToolStripMenuItem.Click += reportsToolStripMenuItem_Click;
-            // 
-            // xMLToolStripMenuItem
-            // 
-            xMLToolStripMenuItem.DropDownItems.AddRange(new ToolStripItem[] { importToolStripMenuItem1, exportToolStripMenuItem });
-            xMLToolStripMenuItem.Name = "xMLToolStripMenuItem";
-            xMLToolStripMenuItem.Size = new Size(43, 20);
-            xMLToolStripMenuItem.Text = "XML";
-            // 
-            // importToolStripMenuItem1
-            // 
-            importToolStripMenuItem1.Name = "importToolStripMenuItem1";
-            importToolStripMenuItem1.Size = new Size(110, 22);
-            importToolStripMenuItem1.Text = "Import";
-            importToolStripMenuItem1.Click += importToolStripMenuItem1_Click;
-            // 
-            // exportToolStripMenuItem
-            // 
-            exportToolStripMenuItem.Name = "exportToolStripMenuItem";
-            exportToolStripMenuItem.Size = new Size(110, 22);
-            exportToolStripMenuItem.Text = "Export";
-            exportToolStripMenuItem.Click += exportToolStripMenuItem_Click;
             // 
             // mnuItemLogs
             // 
@@ -226,7 +218,6 @@ namespace DMARCReportAnalyzer
             // plotMessagesOverTime
             // 
             plotMessagesOverTime.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
-            plotMessagesOverTime.DisplayScale = 1F;
             plotMessagesOverTime.Location = new Point(375, 56);
             plotMessagesOverTime.Name = "plotMessagesOverTime";
             plotMessagesOverTime.Size = new Size(920, 382);
@@ -271,7 +262,6 @@ namespace DMARCReportAnalyzer
             // PlotDKIM
             // 
             PlotDKIM.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
-            PlotDKIM.DisplayScale = 1F;
             PlotDKIM.Location = new Point(12, 444);
             PlotDKIM.Name = "PlotDKIM";
             PlotDKIM.Size = new Size(639, 314);
@@ -280,7 +270,6 @@ namespace DMARCReportAnalyzer
             // PlotSPF
             // 
             PlotSPF.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
-            PlotSPF.DisplayScale = 1F;
             PlotSPF.Location = new Point(657, 444);
             PlotSPF.Name = "PlotSPF";
             PlotSPF.Size = new Size(638, 314);
@@ -410,9 +399,6 @@ namespace DMARCReportAnalyzer
         private ScottPlot.WinForms.FormsPlot PlotDKIM;
         private ScottPlot.WinForms.FormsPlot PlotSPF;
         private ToolStripMenuItem reportsToolStripMenuItem;
-        private ToolStripMenuItem xMLToolStripMenuItem;
-        private ToolStripMenuItem importToolStripMenuItem1;
-        private ToolStripMenuItem exportToolStripMenuItem;
         private Label lblDKIM_Information;
         private Label lblSPF_Information;
         private DataGridView dgvReporterOverview;
@@ -420,5 +406,7 @@ namespace DMARCReportAnalyzer
         private DataGridViewTextBoxColumn dgvReporterOverview_MessageCount;
         private ToolStripMenuItem mnuItemLogs;
         private ToolStripStatusLabel tsslblDomainCount;
+        private ToolStripMenuItem eMailPostfachToolStripMenuItem;
+        private ToolStripMenuItem dateienToolStripMenuItem;
     }
 }

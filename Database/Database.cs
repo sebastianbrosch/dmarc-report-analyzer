@@ -41,9 +41,9 @@ public class Database
     /// Inserts a feedback record into the database.
     /// </summary>
     /// <param name="feedback">An object containing the feedback data to be inserted.</param>
-    public void CreateFeedback(DTO.Feedback feedback)
+    public long CreateFeedback(DTO.Feedback feedback)
     {
-        this.DbConnection.Execute("INSERT INTO feedback (id, data, created, sender, received, message_id, version) VALUES (@Id, @Data, @Created, @Sender, @Received, @MessageId, @Version)", feedback);
+        return this.DbConnection.ExecuteScalar<long>("INSERT INTO feedback (data, created, sender, received, message_id, version, schema_version) VALUES (@Data, @Created, @Sender, @Received, @MessageId, @Version, @SchemaVersion) RETURNING id", feedback);
     }
 
     /// <summary>
@@ -52,7 +52,16 @@ public class Database
     /// <param name="metadata">An object containing the metadata data to be inserted.</param>
     public void CreateMetadata(DTO.Metadata metadata)
     {
-        this.DbConnection.Execute("INSERT INTO metadata (feedback_id, report_id, organization, email, extra_contact_info, report_begin, report_end, errors, generator) VALUES (@FeedbackId, @ReportId, @Organization, @Email, @ExtraContactInfo, @ReportBegin, @ReportEnd, @Errors, @Generator)", metadata);
+        this.DbConnection.Execute("INSERT INTO metadata (feedback_id, report_id, organization, email, extra_contact_info, extra_contact_info_lang, report_begin, report_end, generator) VALUES (@FeedbackId, @ReportId, @Organization, @Email, @ExtraContactInfo, @ExtraContactInfoLanguage, @ReportBegin, @ReportEnd, @Generator)", metadata);
+    }
+
+    /// <summary>
+    /// Stores a metadata error in the database.
+    /// </summary>
+    /// <param name="metadataError">The metadata error to store.</param>
+    public void CreateMetadataError(DTO.MetadataError metadataError)
+    {
+        this.DbConnection.Execute("INSERT INTO metadata_error (feedback_id, sequence, error, error_lang) VALUES (@FeedbackId, @Sequence, @Error, @ErrorLanguage)", metadataError);
     }
 
     /// <summary>
@@ -61,7 +70,7 @@ public class Database
     /// <param name="authResultSPF">An object containing the authentication result data to be inserted.</param>
     public void CreateAuthResultSPF(DTO.AuthResultSPF authResultSPF)
     {
-        this.DbConnection.Execute("INSERT INTO auth_result_spf (record_id, domain, scope, result, human_result) VALUES (@RecordId, @Domain, @Scope, @Result, @HumanResult)", authResultSPF);
+        this.DbConnection.Execute("INSERT INTO auth_result_spf (record_id, sequence, domain, scope, result, human_result, human_result_lang) VALUES (@RecordId, @Sequence, @Domain, @Scope, @Result, @HumanResult, @HumanResultLanguage)", authResultSPF);
     }
 
     /// <summary>
@@ -70,7 +79,7 @@ public class Database
     /// <param name="authResultDKIM">An object containing the authentication result data to be inserted.</param>
     public void CreateAuthResultDKIM(DTO.AuthResultDKIM authResultDKIM)
     {
-        this.DbConnection.Execute("INSERT INTO auth_result_dkim (record_id, domain, selector, result, human_result) VALUES (@RecordId, @Domain, @Selector, @Result, @HumanResult)", authResultDKIM);
+        this.DbConnection.Execute("INSERT INTO auth_result_dkim (record_id, sequence, domain, selector, result, human_result, human_result_lang) VALUES (@RecordId, @Sequence, @Domain, @Selector, @Result, @HumanResult, @HumanResultLanguage)", authResultDKIM);
     }
 
     /// <summary>
@@ -95,18 +104,18 @@ public class Database
     /// Inserts a record (from feedback) into the database.
     /// </summary>
     /// <param name="record">An object containing the record data to be inserted.</param>
-    public void CreateRecord(DTO.Record record)
+    public long CreateRecord(DTO.Record record)
     {
-        this.DbConnection.Execute("INSERT INTO record (id, feedback_id, source_ip, count, envelope_to, envelope_from, header_from) VALUES (@Id, @FeedbackId, @SourceIp, @Count, @EnvelopeTo, @EnvelopeFrom, @HeaderFrom)", record);
+        return this.DbConnection.ExecuteScalar<long>("INSERT INTO record (feedback_id, source_ip, count, envelope_to, envelope_from, header_from) VALUES (@FeedbackId, @SourceIp, @Count, @EnvelopeTo, @EnvelopeFrom, @HeaderFrom) RETURNING id", record);
     }
 
     /// <summary>
     /// Inserts a reason record into the database.
     /// </summary>
     /// <param name="reason">An object containing the reason data to be inserted.</param>
-    public void CreateReason(DTO.Reason reason)
+    public void CreatePolicyEvaluatedReason(DTO.PolicyEvaluatedReason reason)
     {
-        this.DbConnection.Execute("INSERT INTO reason (record_id, type, comment) VALUES (@RecordId, @Type, @Comment)", reason);
+        this.DbConnection.Execute("INSERT INTO policy_evaluated_reason (record_id, sequence, type, comment, comment_lang) VALUES (@RecordId, @Sequence, @Type, @Comment, @CommentLanguage)", reason);
     }
 
     /// <summary>
@@ -145,5 +154,27 @@ public class Database
         {
             return false;
         }
+    }
+
+    public bool ReportExists(string reportId, string organization, string domain, DateTime reportBegin, DateTime reportEnd)
+    {
+        const string sql = """
+            SELECT EXISTS (
+                SELECT 1
+                FROM metadata m INNER JOIN policy_published p ON p.feedback_id = m.feedback_id
+                WHERE m.report_id = @ReportId
+                    AND m.organization = @Organization
+                    AND p.domain = @Domain COLLATE NOCASE
+                    AND m.report_begin = @ReportBegin
+                    AND m.report_end = @ReportEnd
+            );
+        """;
+        return this.DbConnection.ExecuteScalar<bool>(sql, new { 
+            ReportId = reportId, 
+            Organization = organization, 
+            Domain = domain, 
+            ReportBegin = reportBegin, 
+            ReportEnd = reportEnd 
+        });
     }
 }

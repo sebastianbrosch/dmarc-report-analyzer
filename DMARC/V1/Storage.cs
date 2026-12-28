@@ -1,6 +1,7 @@
 using Dapper;
 using MimeKit;
 using System.Data;
+using System.DirectoryServices.ActiveDirectory;
 using System.Xml;
 
 namespace DMARCReportAnalyzer.DMARC.V1;
@@ -17,32 +18,40 @@ public class Storage(IDbConnection connection) : DMARC.Storage(connection)
     /// <param name="recordId">The ID of the record.</param>
     /// <param name="authResults">The Authentication-Results of the DMARC report.</param>
     /// <returns>Status whether the Authentication-Results were stored successfully to the database.</returns>
-    private bool SaveAuthResults(string recordId, Schema.AuthResultType? authResults)
+    private bool SaveAuthResults(long recordId, Schema.AuthResultType? authResults)
     {
-        if (string.IsNullOrWhiteSpace(recordId) || authResults is null)
+        if (authResults is null)
         {
             return false;
         }
 
-        foreach (Schema.SPFAuthResultType spfAuthResult in authResults.SPF)
+        for (int sequenceNumber = 0; sequenceNumber < authResults.SPF.Count; sequenceNumber++)
         {
+            Schema.SPFAuthResultType spfAuthResult = authResults.SPF[sequenceNumber];
+
             Database.CreateAuthResultSPF(new DMARCReportAnalyzer.Database.DTO.AuthResultSPF(
                 recordId,
+                sequenceNumber,
                 spfAuthResult.Domain ?? string.Empty,
                 TryGetEnumStringValue(spfAuthResult.Scope),
                 GetEnumStringValue(spfAuthResult.Result),
+                null,
                 null
             ));
         }
 
-        foreach (Schema.DKIMAuthResultType dkimAuthResult in authResults.DKIM)
+        for (int sequenceNumber = 0; sequenceNumber < authResults.DKIM.Count; sequenceNumber++)
         {
+            Schema.DKIMAuthResultType dkimAuthResult = authResults.DKIM[sequenceNumber];
+
             Database.CreateAuthResultDKIM(new DMARCReportAnalyzer.Database.DTO.AuthResultDKIM(
                 recordId,
+                sequenceNumber,
                 dkimAuthResult.Domain ?? string.Empty,
                 dkimAuthResult.Selector,
                 GetEnumStringValue(dkimAuthResult.Result),
-                dkimAuthResult.HumanResult
+                dkimAuthResult.HumanResult,
+                null
             ));
         }
 
@@ -52,42 +61,33 @@ public class Storage(IDbConnection connection) : DMARC.Storage(connection)
     /// <summary>
     /// Saves a DMARC feedback to the database.
     /// </summary>
-    /// <param name="feedbackId">The ID of the feedback.</param>
     /// <param name="feedback">The DMARC feedback to be stored.</param>
     /// <param name="documentXml">The XML document of the DMARC report.</param>
     /// <param name="message">The message with which the DMARC report was sent.</param>
     /// <returns>Status whether the DMARC feedback object was successfully saved to the database.</returns>
-    private bool SaveFeedback(string feedbackId, Schema.Feedback feedback, XmlDocument documentXml, MimeMessage? message)
+    private long? SaveFeedback(Schema.Feedback feedback, XmlDocument documentXml, MimeMessage? message)
     {
-        if (string.IsNullOrWhiteSpace(feedbackId) || feedback is null || documentXml is null)
+        if (feedback is null || documentXml is null)
         {
-            return false;
+            return null;
         }
 
-        string? address = null;
-        DateTime? received = null;
-        string? messageId = null;
-
-        if (message is not null)
-        {
-            address = ((MailboxAddress)message.From.First()).Address;
-            received = message.Date.DateTime;
-            messageId = message.MessageId;
-        }
+        string? address = message?.From.Mailboxes.FirstOrDefault()?.Address;
+        DateTime? received = message?.Date.UtcDateTime;
+        string? messageId = message?.MessageId;
 
         string? version = feedback.Version?.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
-        Database.CreateFeedback(new DMARCReportAnalyzer.Database.DTO.Feedback(
-            feedbackId,
+        return Database.CreateFeedback(new DMARCReportAnalyzer.Database.DTO.Feedback(
+            0,
             documentXml.InnerXml,
-            DateTime.Now,
+            DateTime.UtcNow,
             address,
             received,
             messageId,
-            version
+            version,
+            1
         ));
-
-        return true;
     }
 
     /// <summary>
@@ -96,7 +96,7 @@ public class Storage(IDbConnection connection) : DMARC.Storage(connection)
     /// <param name="feedbackId">The ID of the feedback.</param>
     /// <param name="fileName">The filename of the DMARC report.</param>
     /// <returns>Status whether the DMARC filename object was successfully saved to the database.</returns>
-    private bool SaveFileName(string feedbackId, FileName fileName)
+    private bool SaveFileName(long feedbackId, FileName fileName)
     {
         if (fileName is null)
         {
@@ -122,7 +122,7 @@ public class Storage(IDbConnection connection) : DMARC.Storage(connection)
     /// <param name="feedbackId">The ID of the feedback.</param>
     /// <param name="metadata">The metadata of the DMARC report to be stored.</param>
     /// <returns>Status whether the metadata was successfully saved to the database.</returns>
-    private bool SaveMetadata(string feedbackId, Schema.ReportMetadataType? metadata)
+    private bool SaveMetadata(long feedbackId, Schema.ReportMetadataType? metadata)
     {
         if (metadata is null)
         {
@@ -135,11 +135,21 @@ public class Storage(IDbConnection connection) : DMARC.Storage(connection)
             metadata.Organization ?? string.Empty,
             metadata.Email ?? string.Empty,
             metadata.ExtraContactInfo,
+            null,
             metadata.DateRange?.Begin ?? DateTime.MinValue,
             metadata.DateRange?.End ?? DateTime.MaxValue,
-            metadata.Errors.Count > 0 ? string.Join(";", metadata.Errors) : null,
             null
         ));
+
+        for (int sequenceNumber = 0; sequenceNumber < metadata.Errors.Count; sequenceNumber++) 
+        {
+            Database.CreateMetadataError(new DMARCReportAnalyzer.Database.DTO.MetadataError(
+                feedbackId, 
+                sequenceNumber, 
+                metadata.Errors[sequenceNumber], 
+                null
+            ));
+        }
 
         return true;
     }
@@ -150,9 +160,9 @@ public class Storage(IDbConnection connection) : DMARC.Storage(connection)
     /// <param name="recordId">The ID of the record.</param>
     /// <param name="policyEvaluated">The evaluated policy of the DMARC report.</param>
     /// <returns>Status whether the evaluated policy was successfully saved to the database.</returns>
-    private bool SavePolicyEvaluated(string recordId, Schema.PolicyEvaluatedType? policyEvaluated)
+    private bool SavePolicyEvaluated(long recordId, Schema.PolicyEvaluatedType? policyEvaluated)
     {
-        if (string.IsNullOrWhiteSpace(recordId) || policyEvaluated is null)
+        if (policyEvaluated is null)
         {
             return false;
         }
@@ -164,12 +174,16 @@ public class Storage(IDbConnection connection) : DMARC.Storage(connection)
             GetEnumStringValue(policyEvaluated.SPF)
         ));
 
-        foreach (Schema.PolicyOverrideReason reason in policyEvaluated.Reasons)
+        for (int sequenceNumber = 0; sequenceNumber < policyEvaluated.Reasons.Count; sequenceNumber++)
         {
-            Database.CreateReason(new DMARCReportAnalyzer.Database.DTO.Reason(
+            Schema.PolicyOverrideReason reason = policyEvaluated.Reasons[sequenceNumber];
+
+            Database.CreatePolicyEvaluatedReason(new DMARCReportAnalyzer.Database.DTO.PolicyEvaluatedReason(
                 recordId,
+                sequenceNumber,
                 GetEnumStringValue(reason.Type),
-                reason.Comment
+                reason.Comment,
+                null
             ));
         }
 
@@ -182,7 +196,7 @@ public class Storage(IDbConnection connection) : DMARC.Storage(connection)
     /// <param name="feedbackId">The ID of the feedback.</param>
     /// <param name="policyPublished">The published policy of the DMARC report to be stored.</param>
     /// <returns>Status whether the published policy was successfully saved to the database.</returns>
-    private bool SavePolicyPublished(string feedbackId, Schema.PolicyPublishedType? policyPublished)
+    private bool SavePolicyPublished(long feedbackId, Schema.PolicyPublishedType? policyPublished)
     {
         if (policyPublished is null)
         {
@@ -212,9 +226,9 @@ public class Storage(IDbConnection connection) : DMARC.Storage(connection)
     /// <param name="feedbackId">The ID of the feedback.</param>
     /// <param name="records">A list of all records of the DMARC report.</param>
     /// <returns>Status whether all records of the DMARC report were successfully saved to the database.</returns>
-    private bool SaveRecords(string feedbackId, List<Schema.RecordType> records)
+    private bool SaveRecords(long feedbackId, List<Schema.RecordType> records)
     {
-        if (records.Count == 0 || string.IsNullOrWhiteSpace(feedbackId))
+        if (records.Count == 0)
         {
             return false;
         }
@@ -226,10 +240,8 @@ public class Storage(IDbConnection connection) : DMARC.Storage(connection)
                 return false;
             }
 
-            string recordId = this.GetGUID();
-
-            Database.CreateRecord(new DMARCReportAnalyzer.Database.DTO.Record(
-                recordId,
+            long recordId = Database.CreateRecord(new DMARCReportAnalyzer.Database.DTO.Record(
+                0,
                 feedbackId,
                 record.Row.SourceIP ?? string.Empty,
                 record.Row.Count ?? 0,
@@ -252,21 +264,16 @@ public class Storage(IDbConnection connection) : DMARC.Storage(connection)
         return true;
     }
 
-    public override bool Exists(Report report, bool detailed = false)
-    {
+    public override bool Exists(Report report) {
         Schema.Feedback feedback = (Schema.Feedback)report.Feedback;
-        Schema.ReportMetadataType metadata = feedback.ReportMetadata!;
-
-        if (detailed)
+        Schema.ReportMetadataType? metadata = feedback.ReportMetadata;
+        Schema.PolicyPublishedType? policyPublished = feedback.PolicyPublished;
+        
+        if (metadata is null || metadata.DateRange is null || policyPublished is null || string.IsNullOrWhiteSpace(metadata.ReportId) || string.IsNullOrWhiteSpace(metadata.Organization) || string.IsNullOrWhiteSpace(policyPublished.Domain)) 
         {
-            var listMetadata = Connection.Query("SELECT report_begin, report_end FROM metadata WHERE report_id = @ReportId", new { metadata.ReportId });
-            return listMetadata.Any(item => item.report_begin == metadata.DateRange!.Begin && item.report_end == metadata.DateRange!.End);
+            throw new InvalidDataException("The DMARC report does not contain all information required for duplicate detection.");
         }
-        else
-        {
-            int cntReports = Connection.ExecuteScalar<int>("SELECT COUNT(feedback_id) FROM metadata WHERE report_id = @ReportId", new { metadata.ReportId });
-            return (cntReports > 0);
-        }
+        return Database.ReportExists(metadata.ReportId, metadata.Organization, policyPublished.Domain, metadata.DateRange.Begin, metadata.DateRange.End);
     }
 
     /// <summary>
@@ -276,7 +283,6 @@ public class Storage(IDbConnection connection) : DMARC.Storage(connection)
     /// <returns>Status indicating whether the DMARC report has been saved.</returns>
     public override bool Save(Report report)
     {
-        string feedbackId = this.GetGUID();
         Schema.Feedback feedback = (Schema.Feedback)report.Feedback;
         XmlDocument documentXml = report.Document;
         MimeKit.MimeMessage? message = report.Message;
@@ -284,31 +290,33 @@ public class Storage(IDbConnection connection) : DMARC.Storage(connection)
 
         using IDbTransaction transaction = Connection.BeginTransaction();
 
-        if (!SaveFeedback(feedbackId, feedback, documentXml, message))
+        long? feedbackId = SaveFeedback(feedback, documentXml, message);
+
+        if (feedbackId == null)
         {
             transaction.Rollback();
             return false;
         }
 
-        if (!SaveFileName(feedbackId, fileName))
+        if (!SaveFileName(feedbackId.Value, fileName))
         {
             transaction.Rollback();
             return false;
         }
 
-        if (!SaveMetadata(feedbackId, feedback.ReportMetadata))
+        if (!SaveMetadata(feedbackId.Value, feedback.ReportMetadata))
         {
             transaction.Rollback();
             return false;
         }
 
-        if (!SavePolicyPublished(feedbackId, feedback.PolicyPublished))
+        if (!SavePolicyPublished(feedbackId.Value, feedback.PolicyPublished))
         {
             transaction.Rollback();
             return false;
         }
 
-        if (!SaveRecords(feedbackId, feedback.Records))
+        if (!SaveRecords(feedbackId.Value, feedback.Records))
         {
             transaction.Rollback();
             return false;

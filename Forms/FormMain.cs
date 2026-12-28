@@ -1,7 +1,9 @@
 using Dapper;
+using DMARCReportAnalyzer.Decompression;
 using DMARCReportAnalyzer.DMARC;
 using ScottPlot;
 using ScottPlot.WinForms;
+using Serilog;
 using System.Data;
 using System.Data.Common;
 using System.Data.SQLite;
@@ -146,7 +148,7 @@ public partial class FormMain : Form
                     if (this.Connection is not null)
                     {
                         DMARCReportAnalyzer.Database.Database database = new DMARCReportAnalyzer.Database.Database(Connection);
-                        
+
                         if (!database.InitializeDatabase())
                         {
                             MessageBox.Show(this, "The database couldn't be initialized.", this.Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
@@ -461,23 +463,6 @@ public partial class FormMain : Form
         plot.Refresh();
     }
 
-    private void importToolStripMenuItem_Click(object sender, EventArgs e)
-    {
-        if (Connection is null)
-        {
-            MessageBox.Show(this, "Please open a database first.", this.Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
-            return;
-        }
-
-        using (FormImport frmImport = new FormImport(Connection))
-        {
-            frmImport.StartPosition = FormStartPosition.CenterParent;
-            frmImport.ShowDialog(this);
-        }
-
-        LoadDatabase();
-    }
-
     private void DateTimePickerStart_ValueChanged(object sender, EventArgs e)
     {
         if (Connection is null || IsInitialization)
@@ -523,118 +508,6 @@ public partial class FormMain : Form
         Connection?.Close();
     }
 
-    private void importToolStripMenuItem1_Click(object sender, EventArgs e)
-    {
-        if (Connection is null)
-        {
-            MessageBox.Show(this, "Please open a database first.", this.Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
-            return;
-        }
-
-        string importFolder = string.Empty;
-
-        using (FolderBrowserDialog dlgSelectFolder = new FolderBrowserDialog())
-        {
-            dlgSelectFolder.Description = "Speicherort für XML-Dokumente";
-            dlgSelectFolder.Multiselect = false;
-            dlgSelectFolder.ShowHiddenFiles = false;
-            dlgSelectFolder.ShowNewFolderButton = true;
-            dlgSelectFolder.UseDescriptionForTitle = true;
-
-            if (dlgSelectFolder.ShowDialog(this) == DialogResult.OK)
-            {
-                importFolder = dlgSelectFolder.SelectedPath;
-            }
-        }
-
-        if (!Directory.Exists(importFolder))
-        {
-            MessageBox.Show(this, "Das Importverzeichnis ist nicht vorhanden!", "Import XML", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-            return;
-        }
-
-        List<string> xmlFiles = [.. Directory.EnumerateFiles(importFolder, "*.xml", SearchOption.TopDirectoryOnly)];
-
-        foreach (string currentFile in xmlFiles)
-        {
-            XmlDocument document = new XmlDocument();
-            document.Load(currentFile);
-            FileName? fileName = FileName.Create(currentFile);
-
-            IFeedback? feedback = FeedbackFactory.Create(document);
-
-            if (fileName is null || feedback is null)
-            {
-                continue;
-            }
-
-            IStorage? storage = StorageFactory.Create(feedback, Connection);
-
-            if (storage is null)
-            {
-                continue;
-            }
-
-            Report report = new() { Document = document, Message = null, Feedback = feedback, FileName = fileName };
-
-            if (storage.Exists(report))
-            {
-                continue;
-            }
-
-            storage.Save(report);
-        }
-
-        LoadDatabase();
-    }
-
-    private void exportToolStripMenuItem_Click(object sender, EventArgs e)
-    {
-        if (Connection is null)
-        {
-            MessageBox.Show(this, "Please open a database first.", this.Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
-            return;
-        }
-
-        string exportFolder = string.Empty;
-
-        using (FolderBrowserDialog dlgSelectFolder = new FolderBrowserDialog())
-        {
-            dlgSelectFolder.Description = "Speicherort für XML-Dokumente";
-            dlgSelectFolder.InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.Desktop);
-            dlgSelectFolder.Multiselect = false;
-            dlgSelectFolder.ShowHiddenFiles = false;
-            dlgSelectFolder.ShowNewFolderButton = true;
-            dlgSelectFolder.UseDescriptionForTitle = true;
-
-            if (dlgSelectFolder.ShowDialog(this) == DialogResult.OK)
-            {
-                exportFolder = dlgSelectFolder.SelectedPath;
-            }
-        }
-
-        if (!Directory.Exists(exportFolder))
-        {
-            MessageBox.Show(this, "Das Exportverzeichnis ist nicht vorhanden!", "Export XML", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-            return;
-        }
-
-        var documents = Connection.Query("SELECT fn.name, fb.data FROM feedback fb INNER JOIN filename fn ON fb.id = fn.feedback_id");
-
-        foreach (var document in documents)
-        {
-            if (string.IsNullOrWhiteSpace(document.name))
-            {
-                continue;
-            }
-
-            string exportFilePath = Path.Combine(exportFolder, document.name + ".xml");
-            XmlDocument documentXml = new XmlDocument();
-            documentXml.LoadXml(document.data);
-            documentXml.Save(exportFilePath);
-        }
-    }
-
     private void mnuItemLogs_Click(object sender, EventArgs e)
     {
         string logsFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "DMARC Report Analyzer");
@@ -657,6 +530,162 @@ public partial class FormMain : Form
         if (File.Exists(filePath))
         {
             Process.Start("explorer.exe", "/select,\"" + filePath + "\"");
+        }
+    }
+
+    private void eMailPostfachToolStripMenuItem_Click(object sender, EventArgs e)
+    {
+        if (Connection is null)
+        {
+            MessageBox.Show(this, "Please open a database first.", this.Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return;
+        }
+
+        using (FormImport frmImport = new FormImport(Connection))
+        {
+            frmImport.StartPosition = FormStartPosition.CenterParent;
+            frmImport.ShowDialog(this);
+        }
+
+        LoadDatabase();
+    }
+
+    private void dateienToolStripMenuItem_Click(object sender, EventArgs e)
+    {
+        if (Connection is null)
+        {
+            MessageBox.Show(this, "Please open a database first.", this.Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return;
+        }
+
+        string[] reportFiles = [];
+
+        using (OpenFileDialog dlgOpenFiles = new OpenFileDialog())
+        {
+            dlgOpenFiles.AddExtension = true;
+            dlgOpenFiles.CheckFileExists = true;
+            dlgOpenFiles.CheckPathExists = true;
+            dlgOpenFiles.DefaultExt = ".xml";
+            dlgOpenFiles.DereferenceLinks = true;
+            dlgOpenFiles.Filter = "XML-Dokument (.xml)|*.xml|Archiv (.xml.gz, .zip)|*.xml.gz;*.zip";
+            dlgOpenFiles.InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.Desktop);
+            dlgOpenFiles.Multiselect = true;
+            dlgOpenFiles.ReadOnlyChecked = true;
+            dlgOpenFiles.RestoreDirectory = true;
+            dlgOpenFiles.ShowHelp = false;
+            dlgOpenFiles.ShowHiddenFiles = false;
+            dlgOpenFiles.ShowPreview = false;
+            dlgOpenFiles.ShowReadOnly = false;
+            dlgOpenFiles.SupportMultiDottedExtensions = true;
+            dlgOpenFiles.Title = "XML-Dokumente auswählen...";
+            
+            if (dlgOpenFiles.ShowDialog(this) == DialogResult.OK)
+            {
+                reportFiles = dlgOpenFiles.FileNames;
+            }
+        }
+
+        if (reportFiles.Length == 0)
+        {
+            MessageBox.Show(this, "Es wurden keine XML-Dokumente ausgewählt.", "XML-Dokumente", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return;
+        }
+
+        List<string> cleanupFiles = [];
+        int cntNewReports = 0;
+
+        foreach (string reportPath in reportFiles)
+        {
+            bool hasErrors = false;
+            DecompressReportContext decompressContext = new();
+
+            switch (Path.GetExtension(reportPath).ToLower())
+            {
+                case ".gz":
+                    decompressContext.SetStrategy(new DecompressReportGZIP());
+                    break;
+                case ".zip":
+                    decompressContext.SetStrategy(new DecompressReportZIP());
+                    break;
+                default:
+                    continue;
+            }
+
+            string filePathXml = decompressContext.Decompress(reportPath);
+            cleanupFiles.Add(filePathXml);
+
+            using (FileStream fileStreamXml = new(filePathXml, FileMode.Open))
+            {
+                XmlDocument documentXml = new();
+                documentXml.Load(fileStreamXml);
+                FileName? fileName = FileName.Create(reportPath);
+                IFeedback? feedback = FeedbackFactory.Create(documentXml);
+
+                if (fileName is null)
+                {
+                    hasErrors = true;
+                    continue;
+                }
+
+                if (feedback is null)
+                {
+                    hasErrors = true;
+                    continue;
+                }
+
+                IStorage? storage = StorageFactory.Create(feedback, Connection);
+
+                if (storage is null)
+                {
+                    hasErrors = true;
+                    continue;
+                }
+
+                Report report = new() { Document = documentXml, Message = null, Feedback = feedback, FileName = fileName };
+
+                try
+                {
+                    if (storage.Exists(report))
+                    {
+                        continue;
+                    }
+
+                    if (storage.Save(report))
+                    {
+                        cntNewReports++;
+                    }
+                    else
+                    {
+                        hasErrors = true;
+                        continue;
+                    }
+                }
+                catch (InvalidDataException ex)
+                {
+                    Log.Warning(ex, "Invalid DMARC report: {FileName}", reportPath);
+                    hasErrors = true;
+                    continue;
+                }
+            }
+
+            DeleteFiles(cleanupFiles);
+        }
+
+        LoadDatabase();
+    }
+
+    /// <summary>
+    /// Removes a list of files.
+    /// </summary>
+    /// <param name="filePaths">A list with file paths to be deleted.</param>
+    private void DeleteFiles(List<string> filePaths)
+    {
+        foreach (string filePath in filePaths)
+        {
+            if (File.Exists(filePath))
+            {
+                File.Delete(filePath);
+            }
         }
     }
 }

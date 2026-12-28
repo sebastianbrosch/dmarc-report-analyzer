@@ -25,13 +25,13 @@ struct ComboBoxItemPort
 
 struct MailboxList
 {
-    public string Id { get; set; }
+    public long? Id { get; set; }
     public string Name { get; set; }
 }
 
 struct MailboxItem
 {
-    public string Id { get; set; }
+    public long Id { get; set; }
     public string Name { get; set; }
     public string Server { get; set; }
     public int Port { get; set; }
@@ -50,7 +50,7 @@ public partial class FormImport : Form
 {
     bool IsInitialization = false;
 
-    string MailboxId = string.Empty;
+    long? MailboxId;
 
     /// <summary>
     /// The database connection.
@@ -370,7 +370,7 @@ public partial class FormImport : Form
             }
 
             string reportPath = reportPaths.First<string>();
-            cleanupFiles.AddRange(reportPath);
+            cleanupFiles.Add(reportPath);
 
             if (string.IsNullOrWhiteSpace(reportPath) || !File.Exists(reportPath))
             {
@@ -431,29 +431,29 @@ public partial class FormImport : Form
 
                 Report report = new() { Document = documentXml, Message = message, Feedback = feedback, FileName = fileName };
 
-                if (storage.Exists(report))
+                try
                 {
-                    if (storage.Exists(report, true))
+                    if (storage.Exists(report))
                     {
                         Log.Information("DMARC report already exists in database.");
                         continue;
                     }
+
+                    if (storage.Save(report))
+                    {
+                        cntNewReports++;
+                        Log.Information("DMARC report has been successfully saved to the database.");
+                    }
                     else
                     {
-                        Log.Warning("DMARC report already exists in database, but with different information.");
+                        Log.Error("DMARC report could not be saved to the database.");
                         hasErrors = true;
                         continue;
                     }
                 }
-
-                if (storage.Save(report))
+                catch (InvalidDataException ex)
                 {
-                    cntNewReports++;
-                    Log.Information("DMARC report has been successfully saved to the database.");
-                }
-                else
-                {
-                    Log.Error("DMARC report could not be saved to the database.");
+                    Log.Warning(ex, "Invalid DMARC report: {FileName}", reportPath);
                     hasErrors = true;
                     continue;
                 }
@@ -498,8 +498,13 @@ public partial class FormImport : Form
 
 
 
-    private bool IsDMARCSubject(string subject)
+    private bool IsDMARCSubject(string? subject)
     {
+        if (string.IsNullOrWhiteSpace(subject))
+        {
+            return false;
+        }
+
         return subject.Contains("Submitter", StringComparison.InvariantCultureIgnoreCase) && subject.Contains("Report-ID", StringComparison.InvariantCultureIgnoreCase);
     }
 
@@ -516,8 +521,18 @@ public partial class FormImport : Form
         {
             if (attachment.ContentType.IsMimeType("application", "gzip") || attachment.ContentType.IsMimeType("application", "zip"))
             {
+                if (string.IsNullOrWhiteSpace(attachment.FileName))
+                {
+                    continue;
+                }
+
                 string reportFilePath = Path.Combine(Path.GetTempPath(), attachment.FileName);
                 Directory.CreateDirectory(Path.GetDirectoryName(reportFilePath)!);
+
+                if (attachment.Content == null)
+                {
+                    continue;
+                }
 
                 using (FileStream reportFileStream = File.Create(reportFilePath))
                 {
@@ -533,19 +548,15 @@ public partial class FormImport : Form
 
     private void FillComboBoxMailbox()
     {
-        List<MailboxList> mailboxes = Connection.Query<MailboxList>("SELECT id, name FROM mailbox").ToList<MailboxList>();
-        mailboxes.Add(new MailboxList { Id = string.Empty, Name = NEW_ENTRY });
+        List<MailboxList> mailboxes = [.. Connection.Query<MailboxList>("SELECT id, name FROM mailbox")];
+        mailboxes.Add(new MailboxList { Id = null, Name = NEW_ENTRY });
 
         IsInitialization = true;
         cmbName.DataSource = mailboxes;
         cmbName.DisplayMember = "Name";
         cmbName.ValueMember = "Id";
+        cmbName.SelectedIndex = 0;
         IsInitialization = false;
-
-        if (mailboxes.Count > 0)
-        {
-            cmbName.SelectedValue = mailboxes.First<MailboxList>().Id;
-        }
 
         LoadMailbox();
     }
@@ -557,9 +568,9 @@ public partial class FormImport : Form
 
     private void LoadMailbox()
     {
-        MailboxId = (string)cmbName.SelectedValue!;
+        MailboxId = (long?)cmbName.SelectedValue;
 
-        if (!string.IsNullOrWhiteSpace(MailboxId))
+        if (MailboxId != null)
         {
             MailboxItem mailbox = Connection.QueryFirst<MailboxItem>("SELECT id, name, server, port, username, encryption, source, archive, mark_as_read AS MarkAsRead, delete_message AS DeleteMessage FROM mailbox WHERE id = @id", new { id = MailboxId });
 
@@ -595,10 +606,9 @@ public partial class FormImport : Form
             return;
         }
 
-        if (string.IsNullOrWhiteSpace(MailboxId))
+        if (MailboxId == null)
         {
             mailbox = new MailboxItem();
-            mailbox.Id = Guid.NewGuid().ToString("N").ToUpper();
             mailbox.Name = cmbName.Text;
             mailbox.Server = txtIncomingServer.Text.Trim();
             mailbox.Port = int.Parse(cmbServerPort.Text);
@@ -608,12 +618,12 @@ public partial class FormImport : Form
             mailbox.Archive = txtArchiveFolder.Text.Trim();
             mailbox.MarkAsRead = chkMarkAsRead.CheckState == CheckState.Checked;
             mailbox.DeleteMessage = chkDeleteMessage.CheckState == CheckState.Checked;
-            Connection.Execute("INSERT INTO mailbox (id, name, server, port, username, encryption, source, archive, mark_as_read, delete_message) VALUES (@Id, @Name, @Server, @Port, @Username, @Encryption, @Source, @Archive, @MarkAsRead, @DeleteMessage)", mailbox);
+            mailbox.Id = Connection.ExecuteScalar<long>("INSERT INTO mailbox (name, server, port, username, encryption, source, archive, mark_as_read, delete_message) VALUES (@Name, @Server, @Port, @Username, @Encryption, @Source, @Archive, @MarkAsRead, @DeleteMessage) RETURNING id;", mailbox);
         }
         else
         {
             mailbox = new MailboxItem();
-            mailbox.Id = MailboxId;
+            mailbox.Id = MailboxId.Value;
             mailbox.Name = cmbName.Text;
             mailbox.Server = txtIncomingServer.Text.Trim();
             mailbox.Port = int.Parse(cmbServerPort.Text);

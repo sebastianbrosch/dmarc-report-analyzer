@@ -24,7 +24,7 @@ public class ReportMetadataType
     /// Additional contact details
     /// </summary>
     [XmlElement("extra_contact_info")]
-    public string? ExtraContactInfo { get; set; }
+    public LangAttrString? ExtraContactInfo { get; set; }
 
     /// <summary>
     /// Unique Report-ID
@@ -42,7 +42,7 @@ public class ReportMetadataType
     /// Optional error messages when processing DMARC policy.
     /// </summary>
     [XmlElement("error")]
-    public string? Error { get; set; }
+    public LangAttrString? Error { get; set; }
 
     /// <summary>
     /// Optional information about the generating software.

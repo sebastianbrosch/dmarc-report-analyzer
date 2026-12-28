@@ -9,5 +9,5 @@ public class PolicyOverrideReason
     public PolicyOverrideType Type { get; set; }
 
     [XmlElement("comment")]
-    public string? Comment { get; set; }
+    public LangAttrString? Comment { get; set; }
 }

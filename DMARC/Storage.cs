@@ -34,9 +34,8 @@ public abstract class Storage : IStorage
     /// Checks whether a DMARC report exists in the database.
     /// </summary>
     /// <param name="report">All information from the DMARC report.</param>
-    /// <param name="detailed">Status whether a detailed check should be performed.</param>
     /// <returns>Status whether the DMARC report already exists in the database.</returns>
-    public abstract bool Exists(Report report, bool detailed = false);
+    public abstract bool Exists(Report report);
 
     /// <summary>
     /// Saves a DMARC report in the database.
@@ -44,15 +43,6 @@ public abstract class Storage : IStorage
     /// <param name="report">All information from the DMARC report.</param>
     /// <returns>Status indicating whether the DMARC report has been saved.</returns>
     public abstract bool Save(Report report);
-
-    /// <summary>
-    /// Gets a GUID that can be used as an ID.
-    /// </summary>
-    /// <returns>A GUID that can be used as an ID.</returns>
-    protected string GetGUID()
-    {
-        return Guid.NewGuid().ToString("N").ToUpper();
-    }
 
     /// <summary>
     /// Gets the XML string value of an enumeration.
