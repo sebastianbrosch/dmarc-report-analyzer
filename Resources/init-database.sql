@@ -1,16 +1,17 @@
 CREATE TABLE IF NOT EXISTS feedback (
-  id VARCHAR(32) NOT NULL,
+  id INTEGER NOT NULL,
   created DATETIME NOT NULL,
   data TEXT NOT NULL,
   message_id VARCHAR(255) NULL,
   received DATETIME NULL,
   sender VARCHAR(255) NULL,
   version VARCHAR(10) NULL,
+  schema_version INTEGER NOT NULL,
   PRIMARY KEY (id)
 );
 
 CREATE TABLE IF NOT EXISTS filename (
-  feedback_id VARCHAR(32) NOT NULL,
+  feedback_id INTEGER NOT NULL,
   receiver VARCHAR(255) NOT NULL,
   domain VARCHAR(255) NOT NULL,
   report_begin DATETIME NOT NULL,
@@ -22,21 +23,30 @@ CREATE TABLE IF NOT EXISTS filename (
 );
 
 CREATE TABLE IF NOT EXISTS metadata (
-  feedback_id VARCHAR(32) NOT NULL,
+  feedback_id INTEGER NOT NULL,
   report_id VARCHAR(255) NOT NULL,
   organization VARCHAR(255) NOT NULL,
   email VARCHAR(255) NOT NULL,
-  extra_contact_info VARCHAR(255) NULL,
+  extra_contact_info TEXT NULL,
+  extra_contact_info_lang VARCHAR(70) NULL,
   report_begin DATETIME NOT NULL,
   report_end DATETIME NOT NULL,
-  errors VARCHAR(255) NULL,
   generator VARCHAR(255) NULL,
   PRIMARY KEY (feedback_id),
   FOREIGN KEY (feedback_id) REFERENCES feedback(id) ON DELETE CASCADE
 );
 
+CREATE TABLE IF NOT EXISTS metadata_error (
+  feedback_id INTEGER NOT NULL,
+  sequence INTEGER NOT NULL,
+  error TEXT NOT NULL,
+  error_lang VARCHAR(70) NULL,
+  PRIMARY KEY (feedback_id, sequence),
+  FOREIGN KEY (feedback_id) REFERENCES metadata(feedback_id) ON DELETE CASCADE
+);
+
 CREATE TABLE IF NOT EXISTS policy_published (
-  feedback_id VARCHAR(32) NOT NULL,
+  feedback_id INTEGER NOT NULL,
   domain VARCHAR(255) NOT NULL,
   adkim VARCHAR(1) NULL,
   aspf VARCHAR(1) NULL,
@@ -52,9 +62,9 @@ CREATE TABLE IF NOT EXISTS policy_published (
 );
 
 CREATE TABLE IF NOT EXISTS record (
-  id VARCHAR(32) NOT NULL,
-  feedback_id VARCHAR(32) NOT NULL,
-  source_ip VARCHAR(39) NOT NULL,
+  id INTEGER NOT NULL,
+  feedback_id INTEGER NOT NULL,
+  source_ip VARCHAR(45) NOT NULL,
   count INTEGER NOT NULL,
   envelope_to VARCHAR(255) NULL,
   envelope_from VARCHAR(255) NULL,
@@ -64,40 +74,50 @@ CREATE TABLE IF NOT EXISTS record (
 );
 
 CREATE TABLE IF NOT EXISTS policy_evaluated (
-  record_id VARCHAR(32) NOT NULL,
+  record_id INTEGER NOT NULL,
   disposition VARCHAR(10) NOT NULL,
   dkim VARCHAR(4) NOT NULL,
   spf VARCHAR(4) NOT NULL,
+  PRIMARY KEY (record_id),
   FOREIGN KEY (record_id) REFERENCES record(id) ON DELETE CASCADE
 );
 
-CREATE TABLE IF NOT EXISTS reason (
-  record_id VARCHAR(32) NOT NULL,
+CREATE TABLE IF NOT EXISTS policy_evaluated_reason (
+  record_id INTEGER NOT NULL,
+  sequence INTEGER NOT NULL,
   type VARCHAR(17) NOT NULL,
-  comment VARCHAR(255) NULL,
-  FOREIGN KEY (record_id) REFERENCES record(id) ON DELETE CASCADE
+  comment TEXT NULL,
+  comment_lang VARCHAR(70) NULL,
+  PRIMARY KEY (record_id, sequence),
+  FOREIGN KEY (record_id) REFERENCES policy_evaluated(record_id) ON DELETE CASCADE
 );
 
 CREATE TABLE IF NOT EXISTS auth_result_dkim (
-  record_id VARCHAR(32) NOT NULL,
+  record_id INTEGER NOT NULL,
+  sequence INTEGER NOT NULL,
   domain VARCHAR(255) NOT NULL,
   selector VARCHAR(255) NULL,
   result VARCHAR(9) NOT NULL,
-  human_result VARCHAR(255) NULL,
+  human_result TEXT NULL,
+  human_result_lang VARCHAR(70) NULL,
+  PRIMARY KEY (record_id, sequence),
   FOREIGN KEY (record_id) REFERENCES record(id) ON DELETE CASCADE
 );
 
 CREATE TABLE IF NOT EXISTS auth_result_spf (
-  record_id VARCHAR(32) NOT NULL,
+  record_id INTEGER NOT NULL,
+  sequence INTEGER NOT NULL,
   domain VARCHAR(255) NOT NULL,
   scope VARCHAR(5) NULL,
   result VARCHAR(9) NOT NULL,
-  human_result VARCHAR(255) NULL,
+  human_result TEXT NULL,
+  human_result_lang VARCHAR(70) NULL,
+  PRIMARY KEY (record_id, sequence),
   FOREIGN KEY (record_id) REFERENCES record(id) ON DELETE CASCADE
 );
 
 CREATE TABLE IF NOT EXISTS mailbox (
-  id VARCHAR(32) NOT NULL,
+  id INTEGER NOT NULL,
   name VARCHAR(60) NOT NULL,
   server VARCHAR(100) NOT NULL,
   port INTEGER NOT NULL,
