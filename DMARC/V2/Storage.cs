@@ -1,4 +1,3 @@
-using Dapper;
 using MimeKit;
 using System.Data;
 using System.Xml;
@@ -6,17 +5,17 @@ using System.Xml;
 namespace DMARCReportAnalyzer.DMARC.V2;
 
 /// <summary>
-/// Class to store a DMARC report in database.
+/// Provides database storage for DMARC 2.0 aggregate reports.
 /// </summary>
-/// <param name="connection">A database connection to store a DMARC report.</param>
+/// <param name="connection">The database connection used to store and retrieve reports.</param>
 public class Storage(IDbConnection connection) : DMARC.Storage(connection)
 {
     /// <summary>
-    /// Saves the Authentication-Results of the DMARC report.
+    /// Stores the SPF and DKIM authentication results of a DMARC record.
     /// </summary>
-    /// <param name="recordId">The ID of the record.</param>
-    /// <param name="authResults">The Authentication-Results of the DMARC report.</param>
-    /// <returns>Status whether the Authentication-Results were stored successfully to the database.</returns>
+    /// <param name="recordId">The database identifier of the associated DMARC record.</param>
+    /// <param name="authResults">The authentication results to store.</param>
+    /// <returns>True if the authentication results were stored successfully; otherwise, false.</returns>
     private bool SaveAuthResults(long recordId, Schema.AuthResultType? authResults)
     {
         if (authResults is null)
@@ -58,12 +57,12 @@ public class Storage(IDbConnection connection) : DMARC.Storage(connection)
     }
 
     /// <summary>
-    /// Saves a DMARC feedback to the database.
+    /// Stores the XML document, version information and optional email details of a DMARC report.
     /// </summary>
-    /// <param name="feedback">The DMARC feedback to be stored.</param>
-    /// <param name="documentXml">The XML document of the DMARC report.</param>
-    /// <param name="message">The message with which the DMARC report was sent.</param>
-    /// <returns>Status whether the DMARC feedback object was successfully saved to the database.</returns>
+    /// <param name="feedback">The deserialized DMARC report.</param>
+    /// <param name="documentXml">The XML document containing the report.</param>
+    /// <param name="message">The email containing the report, if available.</param>
+    /// <returns>The database-generated report identifier, or null if the feedback or XML document is missing.</returns>
     private long? SaveFeedback(Schema.Feedback feedback, XmlDocument documentXml, MimeMessage? message)
     {
         if (feedback is null || documentXml is null)
@@ -71,30 +70,24 @@ public class Storage(IDbConnection connection) : DMARC.Storage(connection)
             return null;
         }
 
-        string? address = message?.From.Mailboxes.FirstOrDefault()?.Address;
-        DateTime? received = message?.Date.UtcDateTime;
-        string? messageId = message?.MessageId;
-
-        string? version = feedback.Version?.ToString(System.Globalization.CultureInfo.InvariantCulture);
-
         return Database.CreateFeedback(new DMARCReportAnalyzer.Database.DTO.Feedback(
             0,
             documentXml.InnerXml,
             DateTime.UtcNow,
-            address,
-            received,
-            messageId,
-            version,
+            message?.From.Mailboxes.FirstOrDefault()?.Address,
+            message?.Date.UtcDateTime,
+            message?.MessageId,
+            feedback.Version?.ToString(System.Globalization.CultureInfo.InvariantCulture),
             2
         ));
     }
 
     /// <summary>
-    /// Saves a DMARC filename to the database.
+    /// Stores the information extracted from the DMARC report filename.
     /// </summary>
-    /// <param name="feedbackId">The ID of the feedback.</param>
-    /// <param name="fileName">The filename of the DMARC report.</param>
-    /// <returns>Status whether the DMARC filename object was successfully saved to the database.</returns>
+    /// <param name="feedbackId">The database identifier of the associated report.</param>
+    /// <param name="fileName">The parsed filename information.</param>
+    /// <returns>True if the filename information was stored successfully; otherwise, false.</returns>
     private bool SaveFileName(long feedbackId, FileName fileName)
     {
         if (fileName is null)
@@ -116,11 +109,11 @@ public class Storage(IDbConnection connection) : DMARC.Storage(connection)
     }
 
     /// <summary>
-    /// Saves the metadata of the DMARC report to the database.
+    /// Stores the report metadata and an optional error message.
     /// </summary>
-    /// <param name="feedbackId">The ID of the feedback.</param>
-    /// <param name="metadata">The metadata of the DMARC report to be stored.</param>
-    /// <returns>Status whether the metadata was successfully saved to the database.</returns>
+    /// <param name="feedbackId">The database identifier of the associated report.</param>
+    /// <param name="metadata">The report metadata to store.</param>
+    /// <returns>True if the metadata and any associated error message were stored successfully; otherwise, false.</returns>
     private bool SaveMetadata(long feedbackId, Schema.ReportMetadataType? metadata)
     {
         if (metadata is null)
@@ -154,11 +147,11 @@ public class Storage(IDbConnection connection) : DMARC.Storage(connection)
     }
 
     /// <summary>
-    /// Saves the evaluated policy of the DMARC report to the database.
+    /// Stores the evaluated DMARC policy and associated policy override reasons.
     /// </summary>
-    /// <param name="recordId">The ID of the record.</param>
-    /// <param name="policyEvaluated">The evaluated policy of the DMARC report.</param>
-    /// <returns>Status whether the evaluated policy was successfully saved to the database.</returns>
+    /// <param name="recordId">The database identifier of the associated DMARC record.</param>
+    /// <param name="policyEvaluated">The evaluated policy to store.</param>
+    /// <returns>True if the evaluated policy and override reasons were stored successfully; otherwise, false.</returns>
     private bool SavePolicyEvaluated(long recordId, Schema.PolicyEvaluatedType? policyEvaluated)
     {
         if (policyEvaluated is null)
@@ -190,11 +183,11 @@ public class Storage(IDbConnection connection) : DMARC.Storage(connection)
     }
 
     /// <summary>
-    /// Saves the published policy of the DMARC report to the database.
+    /// Stores the DMARC policy published by the domain owner.
     /// </summary>
-    /// <param name="feedbackId">The ID of the feedback.</param>
-    /// <param name="policyPublished">The published policy of the DMARC report to be stored.</param>
-    /// <returns>Status whether the published policy was successfully saved to the database.</returns>
+    /// <param name="feedbackId">The database identifier of the associated report.</param>
+    /// <param name="policyPublished">The published policy to store.</param>
+    /// <returns>True if the published policy was stored successfully; otherwise, false.</returns>
     private bool SavePolicyPublished(long feedbackId, Schema.PolicyPublishedType? policyPublished)
     {
         if (policyPublished is null)
@@ -220,11 +213,11 @@ public class Storage(IDbConnection connection) : DMARC.Storage(connection)
     }
 
     /// <summary>
-    /// Saves a record of the DMARC report to the database.
+    /// Stores all DMARC records, including their evaluated policies and authentication results.
     /// </summary>
-    /// <param name="feedbackId">The ID of the feedback.</param>
-    /// <param name="records">A list of all records of the DMARC report.</param>
-    /// <returns>Status whether all records of the DMARC report were successfully saved to the database.</returns>
+    /// <param name="feedbackId">The database identifier of the associated report.</param>
+    /// <param name="records">The DMARC records to store.</param>
+    /// <returns>True if all records were stored successfully; otherwise, false.</returns>
     private bool SaveRecords(long feedbackId, List<Schema.RecordType> records)
     {
         if (records.Count == 0)
@@ -263,6 +256,13 @@ public class Storage(IDbConnection connection) : DMARC.Storage(connection)
         return true;
     }
 
+    /// <summary>
+    /// Checks whether a DMARC report with the same report identifier, reporting organization,
+    /// policy domain and reporting period already exists in the database.
+    /// </summary>
+    /// <param name="report">The DMARC report to check.</param>
+    /// <returns>True if a matching report exists; otherwise, false.</returns>
+    /// <exception cref="InvalidDataException">The report contains insufficient information for duplicate detection.</exception>
     public override bool Exists(Report report)
     {
         Schema.Feedback feedback = (Schema.Feedback)report.Feedback;
@@ -278,46 +278,28 @@ public class Storage(IDbConnection connection) : DMARC.Storage(connection)
     }
 
     /// <summary>
-    /// Saves a DMARC report in the database.
+    /// Saves a complete DMARC report and its associated information in a single database transaction.
     /// </summary>
-    /// <param name="report">All information from the DMARC report.</param>
-    /// <returns>Status indicating whether the DMARC report has been saved.</returns>
+    /// <param name="report">The DMARC report to save.</param>
+    /// <returns>True if the report was saved successfully; otherwise, false.</returns>
     public override bool Save(Report report)
     {
         Schema.Feedback feedback = (Schema.Feedback)report.Feedback;
-        XmlDocument documentXml = report.Document;
-        MimeKit.MimeMessage? message = report.Message;
-        FileName fileName = report.FileName;
 
         using IDbTransaction transaction = Connection.BeginTransaction();
 
-        long? feedbackId = SaveFeedback(feedback, documentXml, message);
+        long? feedbackId = SaveFeedback(feedback, report.Document, report.Message);
 
-        if (feedbackId == null)
+        if (feedbackId is null)
         {
             transaction.Rollback();
             return false;
         }
 
-        if (!SaveFileName(feedbackId.Value, fileName))
-        {
-            transaction.Rollback();
-            return false;
-        }
-
-        if (!SaveMetadata(feedbackId.Value, feedback.ReportMetadata))
-        {
-            transaction.Rollback();
-            return false;
-        }
-
-        if (!SavePolicyPublished(feedbackId.Value, feedback.PolicyPublished))
-        {
-            transaction.Rollback();
-            return false;
-        }
-
-        if (!SaveRecords(feedbackId.Value, feedback.Records))
+        if (!SaveFileName(feedbackId.Value, report.FileName) || 
+            !SaveMetadata(feedbackId.Value, feedback.ReportMetadata) ||
+            !SavePolicyPublished(feedbackId.Value, feedback.PolicyPublished) ||
+            !SaveRecords(feedbackId.Value, feedback.Records))
         {
             transaction.Rollback();
             return false;
