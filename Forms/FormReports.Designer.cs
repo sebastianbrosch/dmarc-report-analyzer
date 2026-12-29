@@ -470,7 +470,6 @@ namespace DMARCReportAnalyzer
         private TextBox txtDiscoveryMethod;
         private ContextMenuStrip ctxReports;
         private ToolStripMenuItem exportXMLToolStripMenuItem;
-        private ToolStripMenuItem toolStripMenuItem1;
         private ToolStripMenuItem deleteToolStripMenuItem;
     }
 }

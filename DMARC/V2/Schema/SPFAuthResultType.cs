@@ -21,7 +21,7 @@ public class SPFAuthResultType
     /// The SPF verification result.
     /// </summary>
     [XmlElement("result")]
-    public SPFResultType Result { get; set; }
+    public SPFResultType? Result { get; set; }
 
     /// <summary>
     /// Any extra information (e.g. from Authentication-Results).

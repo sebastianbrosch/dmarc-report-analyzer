@@ -68,7 +68,7 @@ public record AuthResultSPF
     /// Possible values are <c>none</c>, <c>neutral</c>, <c>pass</c>, <c>fail</c>, <c>softfail</c>, <c>temperror</c> and <c>permerror</c>.
     /// DMARC 2.0 additionally supports <c>policy</c>.
     /// </value>
-    public string Result { get; init; }
+    public string? Result { get; init; }
 
     /// <summary>
     /// Gets a human-readable explanation of the SPF authentication result.
@@ -104,7 +104,7 @@ public record AuthResultSPF
     /// <param name="result">The SPF authentication result.</param>
     /// <param name="humanResult">A human-readable explanation of the SPF authentication result.</param>
     /// <param name="humanResultLanguage">The language tag of <see cref="HumanResult"/>.</param>
-    public AuthResultSPF(long recordId, int sequence, string domain, string? scope, string result, string? humanResult, string? humanResultLanguage)
+    public AuthResultSPF(long recordId, int sequence, string domain, string? scope, string? result, string? humanResult, string? humanResultLanguage)
     {
         this.RecordId = recordId;
         this.Sequence = sequence;

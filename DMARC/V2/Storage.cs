@@ -31,7 +31,7 @@ public class Storage(IDbConnection connection) : DMARC.Storage(connection)
                 recordId,
                 sequenceNumber,
                 spfAuthResult.Domain ?? string.Empty,
-                TryGetEnumStringValue(spfAuthResult.Scope),
+                GetEnumStringValue(spfAuthResult.Scope),
                 GetEnumStringValue(spfAuthResult.Result),
                 spfAuthResult.HumanResult?.Value,
                 spfAuthResult.HumanResult?.Language
@@ -198,15 +198,15 @@ public class Storage(IDbConnection connection) : DMARC.Storage(connection)
         Database.CreatePolicyPublished(new DMARCReportAnalyzer.Database.DTO.PolicyPublished(
             feedbackId,
             policyPublished.Domain ?? string.Empty,
-            TryGetEnumStringValue(policyPublished.AlignmentDKIM),
-            TryGetEnumStringValue(policyPublished.AlignmentSPF),
+            GetEnumStringValue(policyPublished.AlignmentDKIM),
+            GetEnumStringValue(policyPublished.AlignmentSPF),
             GetEnumStringValue(policyPublished.Policy),
-            TryGetEnumStringValue(policyPublished.SubPolicy),
-            TryGetEnumStringValue(policyPublished.NonExistentSubPolicy),
+            GetEnumStringValue(policyPublished.SubPolicy),
+            GetEnumStringValue(policyPublished.NonExistentSubPolicy),
             null,
-            TryGetEnumStringValue(policyPublished.DiscoveryMethod),
+            GetEnumStringValue(policyPublished.DiscoveryMethod),
             policyPublished.FailureOptions,
-            TryGetEnumStringValue(policyPublished.Testing)
+            GetEnumStringValue(policyPublished.Testing)
         ));
 
         return true;

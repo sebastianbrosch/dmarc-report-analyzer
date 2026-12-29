@@ -50,7 +50,7 @@ CREATE TABLE IF NOT EXISTS policy_published (
   domain VARCHAR(255) NOT NULL,
   adkim VARCHAR(1) NULL,
   aspf VARCHAR(1) NULL,
-  p VARCHAR(10) NOT NULL,
+  p VARCHAR(10) NULL,
   sp VARCHAR(10) NULL,
   np VARCHAR(10) NULL,
   pct INTEGER NULL,
@@ -75,9 +75,9 @@ CREATE TABLE IF NOT EXISTS record (
 
 CREATE TABLE IF NOT EXISTS policy_evaluated (
   record_id INTEGER NOT NULL,
-  disposition VARCHAR(10) NOT NULL,
-  dkim VARCHAR(4) NOT NULL,
-  spf VARCHAR(4) NOT NULL,
+  disposition VARCHAR(10) NULL,
+  dkim VARCHAR(4) NULL,
+  spf VARCHAR(4) NULL,
   PRIMARY KEY (record_id),
   FOREIGN KEY (record_id) REFERENCES record(id) ON DELETE CASCADE
 );
@@ -85,7 +85,7 @@ CREATE TABLE IF NOT EXISTS policy_evaluated (
 CREATE TABLE IF NOT EXISTS policy_evaluated_reason (
   record_id INTEGER NOT NULL,
   sequence INTEGER NOT NULL,
-  type VARCHAR(17) NOT NULL,
+  type VARCHAR(17) NULL,
   comment TEXT NULL,
   comment_lang VARCHAR(70) NULL,
   PRIMARY KEY (record_id, sequence),
@@ -97,7 +97,7 @@ CREATE TABLE IF NOT EXISTS auth_result_dkim (
   sequence INTEGER NOT NULL,
   domain VARCHAR(255) NOT NULL,
   selector VARCHAR(255) NULL,
-  result VARCHAR(9) NOT NULL,
+  result VARCHAR(9) NULL,
   human_result TEXT NULL,
   human_result_lang VARCHAR(70) NULL,
   PRIMARY KEY (record_id, sequence),
@@ -109,7 +109,7 @@ CREATE TABLE IF NOT EXISTS auth_result_spf (
   sequence INTEGER NOT NULL,
   domain VARCHAR(255) NOT NULL,
   scope VARCHAR(5) NULL,
-  result VARCHAR(9) NOT NULL,
+  result VARCHAR(9) NULL,
   human_result TEXT NULL,
   human_result_lang VARCHAR(70) NULL,
   PRIMARY KEY (record_id, sequence),

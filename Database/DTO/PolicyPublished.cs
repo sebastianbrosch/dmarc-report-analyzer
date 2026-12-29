@@ -67,7 +67,7 @@ public record PolicyPublished
     /// <value>
     /// Possible values are <c>none</c>, <c>quarantine</c> and <c>reject</c>.
     /// </value>
-    public string Policy { get; init; }
+    public string? Policy { get; init; }
 
     /// <summary>
     /// Gets the policy requested for messages from subdomains that fail DMARC evaluation.
@@ -155,7 +155,7 @@ public record PolicyPublished
     /// <param name="discoveryMethod">The method used to discover the published DMARC policy.</param>
     /// <param name="failureOptions">The failure reporting options specified by the domain owner.</param>
     /// <param name="testing">The testing mode declared in the published DMARC policy.</param>
-    public PolicyPublished(long feedbackId, string domain, string? alignmentDKIM, string? alignmentSPF, string policy, string? subPolicy, string? nonExistentPolicy, int? percentage, string? discoveryMethod, string? failureOptions, string? testing)
+    public PolicyPublished(long feedbackId, string domain, string? alignmentDKIM, string? alignmentSPF, string? policy, string? subPolicy, string? nonExistentPolicy, int? percentage, string? discoveryMethod, string? failureOptions, string? testing)
     {
         this.FeedbackId = feedbackId;
         this.Domain = domain;

@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Data;
 using System.Reflection;
 using System.Xml.Serialization;
@@ -19,6 +20,8 @@ public abstract class Storage : IStorage
     /// A database connection to store the DMARC report.
     /// </summary>
     protected Database.Database Database;
+
+    private static readonly ConcurrentDictionary<Enum, string> EnumValues = new();
 
     /// <summary>
     /// Constructor to initialize the storage.
@@ -49,25 +52,16 @@ public abstract class Storage : IStorage
     /// </summary>
     /// <param name="value">The enumeration value to get the XML string value from.</param>
     /// <returns>The XML string value of the enumeration value.</returns>
-    protected string? TryGetEnumStringValue(Enum? value)
+    protected static string? GetEnumStringValue(Enum? value)
     {
         if (value is null)
         {
             return null;
         }
-
-        FieldInfo? fieldInfo = value.GetType().GetField(value.ToString());
-
-        return fieldInfo?.GetCustomAttribute<XmlEnumAttribute>()?.Name ?? value.ToString();
-    }
-
-    /// <summary>
-    /// Gets the XML string value of an enumeration.
-    /// </summary>
-    /// <param name="value">The enumeration value to get the XML string value from.</param>
-    /// <returns>The XML string value of the enumeration value.</returns>
-    protected string GetEnumStringValue(Enum value)
-    {
-        return TryGetEnumStringValue(value) ?? string.Empty;
+        
+        return EnumValues.GetOrAdd(value, static item => {
+            string name = item.ToString();
+            return item.GetType().GetField(name)?.GetCustomAttribute<XmlEnumAttribute>()?.Name ?? name; 
+        });
     }
 }

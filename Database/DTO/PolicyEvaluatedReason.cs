@@ -64,7 +64,7 @@ public record PolicyEvaluatedReason
     /// </description></item>
     /// </list>
     /// </value>
-    public string Type { get; init; }
+    public string? Type { get; init; }
 
     /// <summary>
     /// Gets a human-readable explanation of the policy override.
@@ -97,7 +97,7 @@ public record PolicyEvaluatedReason
     /// <param name="type">The reason for overriding the published DMARC policy.</param>
     /// <param name="comment">A human-readable explanation of the policy override.</param>
     /// <param name="commentLanguage">The language tag of <see cref="Comment"/>.</param>
-    public PolicyEvaluatedReason(long recordId, int sequence, string type, string? comment, string? commentLanguage)
+    public PolicyEvaluatedReason(long recordId, int sequence, string? type, string? comment, string? commentLanguage)
     {
         this.RecordId = recordId;
         this.Sequence = sequence;

@@ -76,7 +76,7 @@ public record AuthResultDKIM
     /// <value>
     /// Possible values are <c>none</c>, <c>pass</c>, <c>fail</c>, <c>policy</c>, <c>neutral</c>, <c>temperror</c> and <c>permerror</c>.
     /// </value>
-    public string Result { get; init; }
+    public string? Result { get; init; }
 
     /// <summary>
     /// Gets a human-readable explanation of the DKIM signature verification result.
@@ -112,7 +112,7 @@ public record AuthResultDKIM
     /// <param name="result">The DKIM signature verification result.</param>
     /// <param name="humanResult">A human-readable explanation of the DKIM signature verification result.</param>
     /// <param name="humanResultLanguage">The language tag of <see cref="HumanResult"/>.</param>
-    public AuthResultDKIM(long recordId, int sequence, string domain, string? selector, string result, string? humanResult, string? humanResultLanguage)
+    public AuthResultDKIM(long recordId, int sequence, string domain, string? selector, string? result, string? humanResult, string? humanResultLanguage)
     {
         this.RecordId = recordId;
         this.Sequence = sequence;

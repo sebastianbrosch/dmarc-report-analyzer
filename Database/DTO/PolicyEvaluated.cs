@@ -34,7 +34,7 @@ public record PolicyEvaluated
     /// Possible values are <c>none</c>, <c>quarantine</c> and <c>reject</c>.
     /// DMARC 2.0 additionally supports <c>pass</c>.
     /// </value>
-    public string Disposition { get; init; }
+    public string? Disposition { get; init; }
 
     /// <summary>
     /// Gets the DKIM identifier alignment evaluation result for DMARC.
@@ -49,7 +49,7 @@ public record PolicyEvaluated
     /// <value>
     /// <c>pass</c> if at least one valid DKIM signature is aligned with the RFC5322.From domain; otherwise, <c>fail</c>.
     /// </value>
-    public string DKIM { get; init; }
+    public string? DKIM { get; init; }
 
     /// <summary>
     /// Gets the SPF identifier alignment evaluation result for DMARC.
@@ -64,7 +64,7 @@ public record PolicyEvaluated
     /// <value>
     /// <c>pass</c> if SPF authentication passes for an aligned domain; otherwise, <c>fail</c>.
     /// </value>
-    public string SPF { get; init; }
+    public string? SPF { get; init; }
 
     /// <summary>
     /// Initializes a new instance of the <see cref="PolicyEvaluated"/> record.
@@ -73,7 +73,7 @@ public record PolicyEvaluated
     /// <param name="disposition">The disposition applied by the receiving organization.</param>
     /// <param name="dkim">The DKIM identifier alignment evaluation result for DMARC.</param>
     /// <param name="spf">The SPF identifier alignment evaluation result for DMARC.</param>
-    public PolicyEvaluated(long recordId, string disposition, string dkim, string spf)
+    public PolicyEvaluated(long recordId, string? disposition, string? dkim, string? spf)
     {
         this.RecordId = recordId;
         this.Disposition = disposition;

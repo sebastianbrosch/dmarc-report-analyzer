@@ -48,8 +48,6 @@ struct MailboxItem
 /// </summary>
 public partial class FormImport : Form
 {
-    bool IsInitialization = false;
-
     long? MailboxId;
 
     /// <summary>
@@ -332,6 +330,7 @@ public partial class FormImport : Form
         Log.Information("Count of messages: {count}", messageUIds.Count);
 
         List<string> cleanupFiles = [];
+        ReportImporter importer = new(Connection);
         int cntNewReports = 0;
 
         pbImport.Maximum = messageUIds.Count;
@@ -370,9 +369,8 @@ public partial class FormImport : Form
             }
 
             string reportPath = reportPaths.First<string>();
-            cleanupFiles.Add(reportPath);
 
-            if (string.IsNullOrWhiteSpace(reportPath) || !File.Exists(reportPath))
+            if (string.IsNullOrWhiteSpace(reportPath) || !System.IO.File.Exists(reportPath))
             {
                 Log.Error("Archive file not found: {path}", reportPath);
                 continue;
@@ -380,85 +378,20 @@ public partial class FormImport : Form
 
             Log.Information("Current archive file: {path}", reportPath);
 
-            DecompressReportContext decompressContext = new();
-
-            switch (Path.GetExtension(reportPath).ToLower())
-            {
-                case ".gz":
-                    decompressContext.SetStrategy(new DecompressReportGZIP());
-                    break;
-                case ".zip":
-                    decompressContext.SetStrategy(new DecompressReportZIP());
-                    break;
-                default:
-                    Log.Warning("Unknown file extension: {extension}", Path.GetExtension(reportPath).ToLower());
-                    continue;
-            }
-
-            string filePathXml = decompressContext.Decompress(reportPath);
-            Log.Information("Current DMARC report: {path}", filePathXml);
-            cleanupFiles.Add(filePathXml);
-
-            using (FileStream fileStreamXml = new(filePathXml, FileMode.Open))
-            {
-                XmlDocument documentXml = new();
-                documentXml.Load(fileStreamXml);
-                FileName? fileName = FileName.Create(reportPath);
-                IFeedback? feedback = FeedbackFactory.Create(documentXml);
-
-                if (fileName is null)
-                {
-                    Log.Error("File name could not be parsed.");
-                    hasErrors = true;
-                    continue;
-                }
-
-                if (feedback is null)
-                {
-                    Log.Error("Feedback from the DMARC report could not be found.");
-                    hasErrors = true;
-                    continue;
-                }
-
-                IStorage? storage = StorageFactory.Create(feedback, Connection);
-
-                if (storage is null)
-                {
-                    Log.Error("The storage location for the DMARC report feedback could not be determined.");
-                    hasErrors = true;
-                    continue;
-                }
-
-                Report report = new() { Document = documentXml, Message = message, Feedback = feedback, FileName = fileName };
-
-                try
-                {
-                    if (storage.Exists(report))
-                    {
-                        Log.Information("DMARC report already exists in database.");
-                        continue;
-                    }
-
-                    if (storage.Save(report))
-                    {
-                        cntNewReports++;
-                        Log.Information("DMARC report has been successfully saved to the database.");
-                    }
-                    else
-                    {
-                        Log.Error("DMARC report could not be saved to the database.");
-                        hasErrors = true;
-                        continue;
-                    }
-                }
-                catch (InvalidDataException ex)
-                {
-                    Log.Warning(ex, "Invalid DMARC report: {FileName}", reportPath);
-                    hasErrors = true;
-                    continue;
-                }
-            }
+            ImportResult result = importer.Import(reportPath, message);
             
+            switch (result)
+            {
+                case ImportResult.Imported:
+                    cntNewReports++;
+                    break;
+                case ImportResult.Duplicate:
+                    break;
+                case ImportResult.Failed:
+                    hasErrors = true;
+                    break;
+            }
+
             Log.Information("Delete temporary files.");
             DeleteFiles(cleanupFiles);
 
@@ -529,7 +462,7 @@ public partial class FormImport : Form
                 string reportFilePath = Path.Combine(Path.GetTempPath(), attachment.FileName);
                 Directory.CreateDirectory(Path.GetDirectoryName(reportFilePath)!);
 
-                if (attachment.Content == null)
+                if (attachment.Content is null)
                 {
                     continue;
                 }
@@ -551,12 +484,10 @@ public partial class FormImport : Form
         List<MailboxList> mailboxes = [.. Connection.Query<MailboxList>("SELECT id, name FROM mailbox")];
         mailboxes.Add(new MailboxList { Id = null, Name = NEW_ENTRY });
 
-        IsInitialization = true;
         cmbName.DataSource = mailboxes;
         cmbName.DisplayMember = "Name";
         cmbName.ValueMember = "Id";
         cmbName.SelectedIndex = 0;
-        IsInitialization = false;
 
         LoadMailbox();
     }
@@ -570,7 +501,7 @@ public partial class FormImport : Form
     {
         MailboxId = (long?)cmbName.SelectedValue;
 
-        if (MailboxId != null)
+        if (MailboxId is not null)
         {
             MailboxItem mailbox = Connection.QueryFirst<MailboxItem>("SELECT id, name, server, port, username, encryption, source, archive, mark_as_read AS MarkAsRead, delete_message AS DeleteMessage FROM mailbox WHERE id = @id", new { id = MailboxId });
 
@@ -606,7 +537,7 @@ public partial class FormImport : Form
             return;
         }
 
-        if (MailboxId == null)
+        if (MailboxId is null)
         {
             mailbox = new MailboxItem();
             mailbox.Name = cmbName.Text;

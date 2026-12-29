@@ -591,101 +591,17 @@ public partial class FormMain : Form
             return;
         }
 
-        List<string> cleanupFiles = [];
+        ReportImporter importer = new(Connection);
         int cntNewReports = 0;
 
         foreach (string reportPath in reportFiles)
         {
-            bool hasErrors = false;
-            DecompressReportContext decompressContext = new();
-
-            switch (Path.GetExtension(reportPath).ToLower())
+            if (importer.Import(reportPath) == ImportResult.Imported)
             {
-                case ".gz":
-                    decompressContext.SetStrategy(new DecompressReportGZIP());
-                    break;
-                case ".zip":
-                    decompressContext.SetStrategy(new DecompressReportZIP());
-                    break;
-                default:
-                    continue;
+                cntNewReports++;
             }
-
-            string filePathXml = decompressContext.Decompress(reportPath);
-            cleanupFiles.Add(filePathXml);
-
-            using (FileStream fileStreamXml = new(filePathXml, FileMode.Open))
-            {
-                XmlDocument documentXml = new();
-                documentXml.Load(fileStreamXml);
-                FileName? fileName = FileName.Create(reportPath);
-                IFeedback? feedback = FeedbackFactory.Create(documentXml);
-
-                if (fileName is null)
-                {
-                    hasErrors = true;
-                    continue;
-                }
-
-                if (feedback is null)
-                {
-                    hasErrors = true;
-                    continue;
-                }
-
-                IStorage? storage = StorageFactory.Create(feedback, Connection);
-
-                if (storage is null)
-                {
-                    hasErrors = true;
-                    continue;
-                }
-
-                Report report = new() { Document = documentXml, Message = null, Feedback = feedback, FileName = fileName };
-
-                try
-                {
-                    if (storage.Exists(report))
-                    {
-                        continue;
-                    }
-
-                    if (storage.Save(report))
-                    {
-                        cntNewReports++;
-                    }
-                    else
-                    {
-                        hasErrors = true;
-                        continue;
-                    }
-                }
-                catch (InvalidDataException ex)
-                {
-                    Log.Warning(ex, "Invalid DMARC report: {FileName}", reportPath);
-                    hasErrors = true;
-                    continue;
-                }
-            }
-
-            DeleteFiles(cleanupFiles);
         }
 
         LoadDatabase();
-    }
-
-    /// <summary>
-    /// Removes a list of files.
-    /// </summary>
-    /// <param name="filePaths">A list with file paths to be deleted.</param>
-    private void DeleteFiles(List<string> filePaths)
-    {
-        foreach (string filePath in filePaths)
-        {
-            if (File.Exists(filePath))
-            {
-                File.Delete(filePath);
-            }
-        }
     }
 }

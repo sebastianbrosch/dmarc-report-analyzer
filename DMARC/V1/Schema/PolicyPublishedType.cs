@@ -30,13 +30,13 @@ public class PolicyPublishedType
     /// The policy to apply to messages from the domain.
     /// </summary>
     [XmlElement("p")]
-    public DispositionType Policy { get; set; }
+    public DispositionType? Policy { get; set; }
 
     /// <summary>
     /// The policy to apply to messages from subdomains.
     /// </summary>
     [XmlElement("sp")]
-    public DispositionType SubPolicy { get; set; }
+    public DispositionType? SubPolicy { get; set; }
 
     /// <summary>
     /// The percent of messages to which policy applies.

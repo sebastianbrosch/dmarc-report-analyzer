@@ -6,7 +6,7 @@ namespace DMARCReportAnalyzer.DMARC.V2.Schema;
 public class PolicyOverrideReason
 {
     [XmlElement("type")]
-    public PolicyOverrideType Type { get; set; }
+    public PolicyOverrideType? Type { get; set; }
 
     [XmlElement("comment")]
     public LangAttrString? Comment { get; set; }

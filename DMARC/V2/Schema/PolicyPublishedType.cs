@@ -18,7 +18,7 @@ public class PolicyPublishedType
     /// The policy published for messages from the domain.
     /// </summary>
     [XmlElement("p")]
-    public DispositionType Policy { get; set; }
+    public DispositionType? Policy { get; set; }
 
     /// <summary>
     /// The policy published for messages from subdomains.

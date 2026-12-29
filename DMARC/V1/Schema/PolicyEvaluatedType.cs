@@ -9,13 +9,13 @@ namespace DMARCReportAnalyzer.DMARC.V1.Schema;
 public class PolicyEvaluatedType
 {
     [XmlElement("disposition")]
-    public DispositionType Disposition { get; set; }
+    public DispositionType? Disposition { get; set; }
 
     [XmlElement("dkim")]
-    public DMARCResultType DKIM { get; set; }
+    public DMARCResultType? DKIM { get; set; }
 
     [XmlElement("spf")]
-    public DMARCResultType SPF { get; set; }
+    public DMARCResultType? SPF { get; set; }
 
     [XmlElement("reason")]
     public List<PolicyOverrideReason> Reasons { get; set; } = [];

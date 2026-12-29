@@ -21,7 +21,7 @@ public class DKIMAuthResultType
     /// The DKIM verification result.
     /// </summary>
     [XmlElement("result")]
-    public DKIMResultType Result { get; set; }
+    public DKIMResultType? Result { get; set; }
 
     /// <summary>
     /// Any extra information (e.g. from Authentication-Results).
