@@ -435,7 +435,7 @@ public partial class FormMain : Form
             fail_percentage = 100 - pass_percentage;
         }
 
-        lblSPF_Information.Text = string.Format("Pass: {0:0.##} ({1}) - Fail: {2:0.##} ({3})", pass_percentage, sum_pass, fail_percentage, sum_fail);
+        lblSPF_Information.Text = string.Format("Pass: {0:0.##}% ({1}) - Fail: {2:0.##}% ({3})", pass_percentage, sum_pass, fail_percentage, sum_fail);
 
         plot.Plot.Clear();
         plot.Plot.Add.Bars(bars);
