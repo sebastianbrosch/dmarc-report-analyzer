@@ -3,31 +3,35 @@ using System.Xml.Serialization;
 namespace DMARCReportAnalyzer.DMARC.V2.Schema;
 
 /// <summary>
-/// The policy actions utilized on messages for this record.
+/// Specifies the disposition applied by the receiving mail server
+/// to messages represented by a DMARC aggregate report record.
 /// </summary>
 [XmlType("ActionDispositionType")]
 public enum ActionDispositionType
 {
     /// <summary>
-    /// No action taken.
+    /// Indicates that no DMARC enforcement action was taken.
     /// </summary>
     [XmlEnum("none")]
     None,
 
     /// <summary>
-    /// No action, passing DMARC with enforcing policy.
+    /// Indicates that the messages passed DMARC evaluation
+    /// under an enforcing DMARC policy.
     /// </summary>
     [XmlEnum("pass")]
     Pass,
 
     /// <summary>
-    /// Failed DMARC, message marked for quarantine.
+    /// Indicates that the messages failed DMARC evaluation
+    /// and were marked for quarantine.
     /// </summary>
     [XmlEnum("quarantine")]
     Quarantine,
 
     /// <summary>
-    /// Failed DMARC, marked as reject.
+    /// Indicates that the messages failed DMARC evaluation
+    /// and were marked for rejection.
     /// </summary>
     [XmlEnum("reject")]
     Reject
