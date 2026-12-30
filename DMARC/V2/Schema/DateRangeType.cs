@@ -33,6 +33,9 @@ public class DateRangeType
     /// <remarks>
     /// Setting this property updates <see cref="BeginRaw"/> with the
     /// corresponding Unix timestamp in seconds.
+    /// Values with <see cref="DateTimeKind.Unspecified"/> are interpreted
+    /// as UTC. Local values are converted to UTC.
+    /// Subsecond precision is discarded.
     /// </remarks>
     /// <exception cref="ArgumentOutOfRangeException">
     /// Thrown when retrieving the value if <see cref="BeginRaw"/> is
@@ -51,10 +54,14 @@ public class DateRangeType
     /// <remarks>
     /// Setting this property updates <see cref="EndRaw"/> with the
     /// corresponding Unix timestamp in seconds.
+    /// Values with <see cref="DateTimeKind.Unspecified"/> are interpreted
+    /// as UTC. Local values are converted to UTC.
+    /// Subsecond precision is discarded.
     /// </remarks>
     /// <exception cref="ArgumentOutOfRangeException">
     /// Thrown when retrieving the value if <see cref="EndRaw"/> is
-    /// outside the supported Unix timestamp range.
+    /// outside the supported Unix timestamp range, or when setting
+    /// a local date and time that falls outside the supported UTC range.
     /// </exception>
     [XmlIgnore]
     public DateTime End

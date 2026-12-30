@@ -3,19 +3,25 @@ using System.Xml.Serialization;
 namespace DMARCReportAnalyzer.DMARC.V1.Schema;
 
 /// <summary>
-/// This element contains DKIM and SPF results, uninterpreted with respect to DMARC.
+/// Represents the DKIM and SPF authentication results reported by
+/// the receiving mail server before DMARC identifier alignment
+/// is taken into account.
 /// </summary>
 [XmlType("AuthResultType")]
 public class AuthResultType
 {
     /// <summary>
-    /// There may be no DKIM signatures, or multiple DKIM signatures.
+    /// Gets or sets the collection of DKIM authentication results
+    /// for the signatures associated with the reported messages.
+    /// The collection may contain zero or more results.
     /// </summary>
     [XmlElement("dkim")]
     public List<DKIMAuthResultType> DKIM { get; set; } = [];
 
     /// <summary>
-    /// There will always be at least one SPF result.
+    /// Gets or sets the collection of SPF authentication results
+    /// for the reported messages.
+    /// The collection must contain at least one result.
     /// </summary>
     [XmlElement("spf")]
     public List<SPFAuthResultType> SPF { get; set; } = [];
