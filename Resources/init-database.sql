@@ -146,3 +146,9 @@ SELECT feedback_id,
     NULL
   END report_date
 FROM metadata;
+
+CREATE INDEX IF NOT EXISTS idx_metadata_report_identity
+    ON metadata (report_id, organization, report_begin, report_end);
+
+CREATE INDEX IF NOT EXISTS idx_record_feedback_id 
+    ON record (feedback_id);
