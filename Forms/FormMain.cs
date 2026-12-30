@@ -95,14 +95,7 @@ public partial class FormMain : Form
 
             if (dlgOpenDatabase.ShowDialog() == DialogResult.OK && File.Exists(dlgOpenDatabase.FileName))
             {
-                //using FormPassword frmPassword = new FormPassword("Password for existing database");
-
-                //if (frmPassword.ShowDialog(this) != DialogResult.OK)
-                //{
-                //    MessageBox.Show(this, "The password prompt was canceled by the user.", this.Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                //    return;
-                //}
-
+                this.Connection?.Close();
                 SetConnection(dlgOpenDatabase.FileName, false);
             }
         }
@@ -135,13 +128,7 @@ public partial class FormMain : Form
                     return;
                 }
 
-                //using FormPassword frmPassword = new FormPassword("Password for new database");
-
-                //if (frmPassword.ShowDialog(this) != DialogResult.OK)
-                //{
-                //    MessageBox.Show(this, "The password prompt was canceled by the user.", this.Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                //    return;
-                //}
+                this.Connection?.Close();
 
                 if (SetConnection(dlgNewDatabase.FileName, true))
                 {
@@ -166,12 +153,27 @@ public partial class FormMain : Form
         LoadDatabase();
     }
 
+    private void ClearPlots()
+    {
+        plotMessagesOverTime.Plot.Clear();
+        plotMessagesOverTime.Refresh();
+        PlotDKIM.Plot.Clear();
+        PlotDKIM.Refresh();
+        PlotSPF.Plot.Clear();
+        PlotSPF.Refresh();
+
+        lblDKIM_Information.Text = string.Empty;
+        lblSPF_Information.Text = string.Empty;
+    }
+
     private void LoadDatabase()
     {
         if (Connection is null)
         {
             return;
         }
+
+        ClearPlots();
 
         int reportCount = Connection.ExecuteScalar<int>("SELECT COUNT(id) FROM feedback");
         tsslblReportCount.Text = reportCount + ((reportCount == 1) ? " Report" : " Reports");
